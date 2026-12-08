@@ -155,9 +155,13 @@ export const processusService = {
     templateProcessusId: string;
     dateDebut?: string; // ISO date string
     formulaireData?: Record<string, any>;
-  }): Promise<ProcessusDTO> {
+  }, agentConnecteId: string): Promise<ProcessusDTO> {
     console.log('[processusService] createProcessus payload:', command);
-    const response = await apiClient.post<ProcessusDTO>('/api/processus', command);
+    const response = await apiClient.post<ProcessusDTO>('/api/processus', command, {
+      headers: {
+        'X-Current-Agent-Id': agentConnecteId,
+      },
+    });
     return response.data;
   },
 };

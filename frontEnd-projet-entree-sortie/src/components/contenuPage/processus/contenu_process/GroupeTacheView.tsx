@@ -13,7 +13,7 @@ import { Button } from "../../../ui/button";
 import { FormulaireDynamique } from "../../../Formulaire/FormulaireDynamique";
 import { CheckCircle2 } from "lucide-react";
 import { processusService } from "@/service/processusService";
-import { isCurrentAgentRh } from "@/utils/currentAgent";
+import { getCurrentAgent, isCurrentAgentRh } from "@/utils/currentAgent";
 
 interface GroupeTacheViewProps {
     groupes: TemplateGroupeTacheDTO[];
@@ -243,11 +243,19 @@ export function GroupeTacheView({ groupes, templateLibelle, premierStatutId, tem
                 formulaireData.role = 'CONSEILLER';
             }
 
+            const agentConnecteId = getCurrentAgent().id;
+            if (!agentConnecteId) {
+                toast.error("Aucun agent sélectionné", {
+                    description: "Sélectionnez un agent avant de créer le processus.",
+                });
+                return;
+            }
+
             // Appeler l'API pour créer le processus
             await processusService.createProcessus({
                 templateProcessusId: templateId,
                 formulaireData: formulaireData
-            });
+            }, agentConnecteId);
 
             toast.success("Tâche validée", {
                 description: `${tache.libelle} validée`

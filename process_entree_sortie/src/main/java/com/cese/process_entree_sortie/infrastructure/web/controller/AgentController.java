@@ -7,6 +7,7 @@ import com.cese.process_entree_sortie.application.dto.agent.entree.SearchAgentsC
 import com.cese.process_entree_sortie.application.dto.agent.entree.UpdateAgentCommandCommand;
 import com.cese.process_entree_sortie.application.dto.agent.entree.ListAgentsQueryCommand;
 import com.cese.process_entree_sortie.application.dto.agent.sortie.AgentDTO;
+import com.cese.process_entree_sortie.application.service.agent.AutorisationRHService;
 import com.cese.process_entree_sortie.application.port.in.agent.ChangerAgentEmailApi;
 import com.cese.process_entree_sortie.application.port.in.agent.ChangerRoleApi;
 import com.cese.process_entree_sortie.application.port.in.agent.CreateAgentApi;
@@ -43,6 +44,7 @@ public class AgentController {
     private final GetAgentDetail getAgentDetail;
     private final GetAgentMaterielApi getAgentMaterielApi;
     private final GetAgentDiffusionApi getAgentDiffusionApi;
+    private final AutorisationRHService autorisationRHService;
     
     public AgentController(
             CreateAgentApi createAgentApi,
@@ -56,7 +58,8 @@ public class AgentController {
             SearchAgentsApi searchAgentsApi,
             GetAgentDetail getAgentDetail,
             GetAgentMaterielApi getAgentMaterielApi,
-            GetAgentDiffusionApi getAgentDiffusionApi) {
+            GetAgentDiffusionApi getAgentDiffusionApi,
+            AutorisationRHService autorisationRHService) {
         this.createAgentApi = createAgentApi;
         this.listAgentAPI = listAgentAPI;
         this.getAgentByIdApi = getAgentByIdApi;
@@ -69,10 +72,14 @@ public class AgentController {
         this.getAgentDetail = getAgentDetail;
         this.getAgentMaterielApi = getAgentMaterielApi;
         this.getAgentDiffusionApi = getAgentDiffusionApi;
+        this.autorisationRHService = autorisationRHService;
     }
     
     @PostMapping
-    public ResponseEntity<AgentDTO> createAgent(@RequestBody CreateAgentCommand command) {
+    public ResponseEntity<AgentDTO> createAgent(
+            @RequestHeader("X-Current-Agent-Id") UUID agentConnecteId,
+            @RequestBody CreateAgentCommand command) {
+        autorisationRHService.verifierDirectionRH(agentConnecteId);
         AgentDTO agent = createAgentApi.createAgent(command);
         return ResponseEntity.status(HttpStatus.CREATED).body(agent);
     }

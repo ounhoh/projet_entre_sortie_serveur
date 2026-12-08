@@ -74,11 +74,15 @@ public class ProcessusController {
         this.modifierAgentEntreeApi = modifierAgentEntreeApi;
     }
     
-    @PostMapping
-    public ResponseEntity<ProcessusDTO> createProcessusFromTemplate(@RequestBody CreateProcessusCommand command) {
-        ProcessusDTO processus = createProcessusFromTemplateApi.createProcessu(command);
-        return ResponseEntity.status(HttpStatus.CREATED).body(processus);
-    }
+@PostMapping
+public ResponseEntity<ProcessusDTO> createProcessusFromTemplate(@RequestHeader("X-Current-Agent-Id") UUID agentConnecteId,@RequestBody CreateProcessusCommand command) {
+
+    ProcessusDTO processus = createProcessusFromTemplateApi.createProcessu(command, agentConnecteId);
+
+    return ResponseEntity
+        .status(HttpStatus.CREATED)
+        .body(processus);
+}
     
     @PutMapping("/{id}/start")
     public ResponseEntity<ProcessusDTO> startProcessus(@PathVariable UUID id) {
