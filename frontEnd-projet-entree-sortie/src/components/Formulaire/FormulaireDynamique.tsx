@@ -72,7 +72,7 @@ function parseContenu(contenu: Record<string, any> | string | null | undefined):
   }
 
   const champs: ChampFormulaire[] = [];
-  
+
   // Le contenu peut être structuré de différentes manières
   // Format 0: Le contenu est directement un array de champs
   if (Array.isArray(contenuObj)) {
@@ -100,7 +100,7 @@ function parseContenu(contenu: Record<string, any> | string | null | undefined):
       etat: field.etat,
     }));
   }
-  
+
   // Format 1: Array de champs dans fields ou champs
   if (Array.isArray(contenuObj.fields) || Array.isArray(contenuObj.champs)) {
     const fields = contenuObj.fields || contenuObj.champs;
@@ -135,7 +135,7 @@ function parseContenu(contenu: Record<string, any> | string | null | undefined):
     if (key === 'actions' || key === 'fields' || key === 'champs') {
       return;
     }
-    
+
     const value = contenuObj[key];
     if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
       // Si c'est un objet avec des propriétés de champ
@@ -147,19 +147,19 @@ function parseContenu(contenu: Record<string, any> | string | null | undefined):
           required: value.required || false,
           placeholder: value.placeholder,
           options: value.options,
-      icon: value.icon,
-      minDate: value.minDate || value.validation?.minDate,
-      maxDate: value.maxDate || value.validation?.maxDate,
-      minLength: value.validation?.minLength,
-      maxLength: value.validation?.maxLength,
-      pattern: value.validation?.pattern,
-      mimeType: value.validation?.mimeType,
-      addableToList: value.addableToList || false,
-      alreadyExist: value.alreadyExist,
-      // Propriétés pour le type "value"
-      baseDonnees: value.baseDonnees,
-      champs: value.champs,
-      value: value.value,
+          icon: value.icon,
+          minDate: value.minDate || value.validation?.minDate,
+          maxDate: value.maxDate || value.validation?.maxDate,
+          minLength: value.validation?.minLength,
+          maxLength: value.validation?.maxLength,
+          pattern: value.validation?.pattern,
+          mimeType: value.validation?.mimeType,
+          addableToList: value.addableToList || false,
+          alreadyExist: value.alreadyExist,
+          // Propriétés pour le type "value"
+          baseDonnees: value.baseDonnees,
+          champs: value.champs,
+          value: value.value,
         });
       }
     } else if (typeof value === 'string' || typeof value === 'number') {
@@ -182,9 +182,9 @@ function normalizeList(list: (string | any)[]): string[] {
   if (!Array.isArray(list) || list.length === 0) {
     return [];
   }
-  
+
   const normalized: string[] = [];
-  
+
   for (const item of list) {
     if (typeof item === 'string') {
       // Si la string ressemble à une liste JSON (commence par [ et se termine par ])
@@ -224,7 +224,7 @@ function normalizeList(list: (string | any)[]): string[] {
       normalized.push(String(item));
     }
   }
-  
+
   return normalized;
 }
 
@@ -427,11 +427,11 @@ function findBestOptionMatch(options: OptionDonnees[], extracted: any): OptionDo
 }
 
 // Composant pour afficher une valeur de type "value" (lecture seule depuis la base de données)
-function ValueField({ 
-  champ, 
-  agentId 
-}: { 
-  champ: ChampFormulaire; 
+function ValueField({
+  champ,
+  agentId
+}: {
+  champ: ChampFormulaire;
   agentId?: string;
 }) {
   const [loadedValue, setLoadedValue] = useState<string | null>(null);
@@ -495,7 +495,7 @@ function ValueField({
         if (data) {
           // Extraire la valeur selon les champs spécifiés
           let extractedValue: any = null;
-          
+
           // Si on a un template value, extraire le chemin depuis le template
           if (champ.value) {
             // Extraire le chemin depuis le template (ex: "${agentDirection.materielEtDroit.droitAgent}" -> "droitAgent")
@@ -503,7 +503,7 @@ function ValueField({
             if (templateMatch) {
               const fullPath = templateMatch[0].replace(/\$\{|\}/g, ''); // "agentDirection.materielEtDroit.droitAgent"
               const pathParts = fullPath.split('.');
-              
+
               const pathWithoutPrefixes = [...pathParts];
               if (pathParts[0] === 'agent') {
                 pathWithoutPrefixes.shift();
@@ -678,7 +678,7 @@ function EtatChangementField({
         if (champ.baseDonnees === 'agentMaterielEtDroit') {
           const materiel = await agentService.getAgentMateriel(agentId);
           const materielEtDroit = normalizeMaterielPayload(materiel);
-          
+
           console.log('[EtatChangementField] Materiel récupéré:', materiel);
           console.log('[EtatChangementField] materielEtDroit:', materielEtDroit);
           console.log('[EtatChangementField] materielEtDroit clés disponibles:', Object.keys(materielEtDroit || {}));
@@ -695,17 +695,17 @@ function EtatChangementField({
               if (extractedData === undefined) break;
             }
           }
-          
+
           console.log('[EtatChangementField] extractedData final:', extractedData);
 
           // Si extractedData est undefined, essayer d'utiliser "material" comme fallback
           if (extractedData === undefined && materielEtDroit && typeof materielEtDroit === 'object') {
             // Essayer plusieurs clés possibles pour les matériels
-            extractedData = materielEtDroit['material'] || 
-                          materielEtDroit['materielAgent'] || 
-                          materielEtDroit['materiel'] ||
-                          materielEtDroit['materiels'] ||
-                          materielEtDroit['materials'];
+            extractedData = materielEtDroit['material'] ||
+              materielEtDroit['materielAgent'] ||
+              materielEtDroit['materiel'] ||
+              materielEtDroit['materiels'] ||
+              materielEtDroit['materials'];
             console.log('[EtatChangementField] Fallback - tentative avec différentes clés:', {
               material: materielEtDroit['material'],
               materielAgent: materielEtDroit['materielAgent'],
@@ -760,7 +760,7 @@ function EtatChangementField({
     const newState = { ...localState };
     newState[elementName] = nouvelEtat;
     setLocalState(newState);
-    
+
     // Mettre à jour la valeur du formulaire
     // Le format attendu par l'action Update_AGENT_MATERIEL est une Map des états
     // (le backend convertit désormais vers une liste de matériels)
@@ -803,7 +803,7 @@ function EtatChangementField({
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Aucun matériel trouvé</AlertTitle>
           <AlertDescription>
-            Aucun matériel n'a été trouvé pour cet agent. Les matériels doivent être créés 
+            Aucun matériel n'a été trouvé pour cet agent. Les matériels doivent être créés
             via l'action CREATE_AGENT_MATERIEL avant de pouvoir gérer leurs états.
           </AlertDescription>
         </Alert>
@@ -825,11 +825,10 @@ function EtatChangementField({
           return (
             <div
               key={etat}
-              className={`w-full rounded-md border p-4 ${
-                isPremierEtat && elements.length > 0
-                  ? 'border-destructive bg-destructive/5'
-                  : 'border-input bg-card'
-              }`}
+              className={`w-full rounded-md border p-4 ${isPremierEtat && elements.length > 0
+                ? 'border-destructive bg-destructive/5'
+                : 'border-input bg-card'
+                }`}
             >
               <div className="flex items-center justify-between mb-2">
                 <h4 className="font-medium text-sm capitalize">
@@ -852,14 +851,14 @@ function EtatChangementField({
                     >
                       <span className="text-sm">{elementName}</span>
                       {!isPremierEtat && (
-                      <Button
+                        <Button
                           type="button"
                           variant="ghost"
                           size="sm"
                           className="h-6 w-6 p-0"
                           onClick={() => handleEtatChange(elementName, premierEtat)}
                           title="Remettre au premier état"
-                        disabled={readOnly}
+                          disabled={readOnly}
                         >
                           ←
                         </Button>
@@ -902,7 +901,7 @@ function EtatChangementField({
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Attention</AlertTitle>
           <AlertDescription>
-            Tous les éléments doivent être passés de l'état "{premierEtat.replace('_', ' ')}" 
+            Tous les éléments doivent être passés de l'état "{premierEtat.replace('_', ' ')}"
             pour pouvoir valider la tâche.
           </AlertDescription>
         </Alert>
@@ -912,14 +911,15 @@ function EtatChangementField({
 }
 
 // Composant pour un champ de formulaire
-function ChampForm({ champ, value, onChange, loadedOptions, agentId, readOnly = false }: { 
-  champ: ChampFormulaire; 
+function ChampForm({ champ, value, onChange, loadedOptions, agentId, readOnly = false }: {
+  champ: ChampFormulaire;
   value: any;
   onChange: (name: string, value: any) => void;
   loadedOptions?: OptionDonnees[];
   agentId?: string;
   readOnly?: boolean;
 }) {
+  const suggestionsId = React.useId();
   const [patternError, setPatternError] = useState<string | null>(null);
   const [inputValue, setInputValue] = useState<string>(''); // Valeur temporaire pour l'input
   const [listeElements, setListeElements] = useState<string[]>(() => {
@@ -953,11 +953,11 @@ function ChampForm({ champ, value, onChange, loadedOptions, agentId, readOnly = 
     try {
       const regex = new RegExp(champ.pattern);
       const isValid = regex.test(inputValue);
-      
+
       if (!isValid) {
         // Message d'erreur plus convivial selon le pattern
         let errorMessage = "Le format saisi n'est pas valide.";
-        
+
         // Messages spécifiques pour certains patterns courants
         if (champ.pattern.includes('@lecese\\.fr')) {
           errorMessage = "L'adresse email doit se terminer par @lecese.fr";
@@ -966,12 +966,12 @@ function ChampForm({ champ, value, onChange, loadedOptions, agentId, readOnly = 
         } else {
           errorMessage = `Le format saisi n'est pas valide. Format attendu : ${champ.pattern}`;
         }
-        
+
         setPatternError(errorMessage);
       } else {
         setPatternError(null);
       }
-      
+
       return isValid;
     } catch (e) {
       // Si le pattern n'est pas une regex valide, on ignore
@@ -1025,10 +1025,10 @@ function ChampForm({ champ, value, onChange, loadedOptions, agentId, readOnly = 
     }
 
     // Normaliser les types du backend vers les types du frontend
-    const normalizedType = champ.type === 'texte' ? 'text' : 
-                          champ.type === 'image' ? 'file' : 
-                          champ.type;
-    
+    const normalizedType = champ.type === 'texte' ? 'text' :
+      champ.type === 'image' ? 'file' :
+        champ.type;
+
     switch (normalizedType) {
       case 'date':
         return (
@@ -1045,19 +1045,19 @@ function ChampForm({ champ, value, onChange, loadedOptions, agentId, readOnly = 
       case 'file': {
         const [fileError, setFileError] = useState<string | null>(null);
         const fileInputRef = React.useRef<HTMLInputElement>(null);
-        
+
         // Gérer les fichiers (peut être un File ou un tableau de Files)
         const currentFiles = Array.isArray(value) ? value : (value ? [value] : []);
         const isImageType = champ.type === 'image' || (champ.mimeType && champ.mimeType.some(mt => mt.startsWith('image/')));
-        
+
         // Créer et nettoyer les URLs d'objets pour éviter les fuites mémoire
         const [fileUrls, setFileUrls] = useState<Map<number, string>>(new Map());
-        
+
         // Créer une clé stable pour les fichiers basée sur leur nom et taille
-        const filesKey = currentFiles.map((file: any, index: number) => 
+        const filesKey = currentFiles.map((file: any, index: number) =>
           file instanceof File ? `${index}-${file.name}-${file.size}` : `${index}-${String(file)}`
         ).join('|');
-        
+
         useEffect(() => {
           const urls = new Map<number, string>();
           currentFiles.forEach((file: any, index: number) => {
@@ -1066,16 +1066,16 @@ function ChampForm({ champ, value, onChange, loadedOptions, agentId, readOnly = 
             }
           });
           setFileUrls(urls);
-          
+
           return () => {
             urls.forEach(url => URL.revokeObjectURL(url));
           };
         }, [filesKey]); // Utiliser filesKey au lieu de currentFiles pour une comparaison stable
-        
+
         const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
           const files = Array.from(e.target.files || []);
           if (files.length === 0) return;
-          
+
           // Valider le type MIME si spécifié
           if (champ.mimeType && champ.mimeType.length > 0) {
             const invalidFiles = files.filter(file => !champ.mimeType!.includes(file.type));
@@ -1085,28 +1085,28 @@ function ChampForm({ champ, value, onChange, loadedOptions, agentId, readOnly = 
               return;
             }
           }
-          
+
           setFileError(null);
-          
+
           // Ajouter les nouveaux fichiers aux fichiers existants
           const newFiles = [...currentFiles, ...files];
           onChange(champ.name, newFiles.length === 1 ? newFiles[0] : newFiles);
-          
+
           // Réinitialiser l'input pour permettre de sélectionner le même fichier à nouveau
           if (fileInputRef.current) {
             fileInputRef.current.value = '';
           }
         };
-        
+
         const handleRemoveFile = (index: number) => {
           const newFiles = currentFiles.filter((_: any, i: number) => i !== index);
           onChange(champ.name, newFiles.length === 0 ? null : (newFiles.length === 1 ? newFiles[0] : newFiles));
         };
-        
+
         const handleButtonClick = () => {
           fileInputRef.current?.click();
         };
-        
+
         return (
           <div className="space-y-2">
             <div className="flex items-center gap-2">
@@ -1127,10 +1127,10 @@ function ChampForm({ champ, value, onChange, loadedOptions, agentId, readOnly = 
                 disabled={readOnly}
               >
                 <Upload className="w-4 h-4" />
-                {isImageType ? 'Ajouter une image' : 'Ajouter un fichier'}
+                {isImageType ? 'Ajouter une photo' : 'Ajouter un fichier'}
               </Button>
             </div>
-            
+
             {fileError && (
               <Alert variant="destructive">
                 <AlertCircle className="h-4 w-4" />
@@ -1138,18 +1138,18 @@ function ChampForm({ champ, value, onChange, loadedOptions, agentId, readOnly = 
                 <AlertDescription>{fileError}</AlertDescription>
               </Alert>
             )}
-            
+
             {currentFiles.length > 0 && (
               <div className="space-y-2">
                 {currentFiles.map((file: File, index: number) => {
                   const fileUrl = fileUrls.get(index) || null;
                   const fileName = file instanceof File ? file.name : 'Fichier';
-                  
+
                   return (
                     <div key={index} className="flex items-center gap-2 p-2 border rounded-md">
                       {isImageType && fileUrl ? (
-                        <img 
-                          src={fileUrl} 
+                        <img
+                          src={fileUrl}
                           alt={fileName}
                           className="w-16 h-16 object-cover rounded"
                         />
@@ -1190,6 +1190,13 @@ function ChampForm({ champ, value, onChange, loadedOptions, agentId, readOnly = 
         return (
           <div className="space-y-2">
             <div className="space-y-2">
+              {Array.isArray(champ.options) && (
+                <datalist id={suggestionsId}>
+                  {champ.options.map((option) => (
+                    <option key={option} value={option} />
+                  ))}
+                </datalist>
+              )}
               {listeValue.map((item: string, index: number) => (
                 <div key={index} className="flex gap-2 items-center">
                   <InputGroup className="flex-1">
@@ -1205,7 +1212,8 @@ function ChampForm({ champ, value, onChange, loadedOptions, agentId, readOnly = 
                         newListe[index] = e.target.value;
                         onChange(champ.name, newListe);
                       }}
-                    disabled={readOnly}
+                      disabled={readOnly}
+                      list={Array.isArray(champ.options) ? suggestionsId : undefined}
                     />
                   </InputGroup>
                   <button
@@ -1242,7 +1250,7 @@ function ChampForm({ champ, value, onChange, loadedOptions, agentId, readOnly = 
             value: option.id,
             label: option.libelle,
           }));
-          
+
           return (
             <Combobox
               options={comboboxOptions}
@@ -1261,7 +1269,7 @@ function ChampForm({ champ, value, onChange, loadedOptions, agentId, readOnly = 
             value: option,
             label: option,
           }));
-          
+
           return (
             <Combobox
               options={comboboxOptions}
@@ -1326,7 +1334,7 @@ function ChampForm({ champ, value, onChange, loadedOptions, agentId, readOnly = 
         // Pour les champs de type "input", activer automatiquement la fonctionnalité d'ajout à la liste
         // Pour "text", activer seulement si addableToList est explicitement défini à true
         const shouldEnableAddToList = champ.type === 'input' || champ.addableToList === true;
-        
+
         // Si le champ permet d'ajouter des éléments à une liste
         if (shouldEnableAddToList) {
           const handleAddToList = () => {
@@ -1351,7 +1359,7 @@ function ChampForm({ champ, value, onChange, loadedOptions, agentId, readOnly = 
             setListeElements(nouvelleListe);
             setInputValue(''); // Réinitialiser l'input
             setPatternError(null);
-            
+
             // Notifier le changement (on envoie un tableau)
             onChange(champ.name, nouvelleListe);
           };
@@ -1414,7 +1422,7 @@ function ChampForm({ champ, value, onChange, loadedOptions, agentId, readOnly = 
                   <Plus className="w-4 h-4" />
                 </Button>
               </div>
-              
+
               {patternError && (
                 <Alert variant="destructive">
                   <AlertCircle className="h-4 w-4" />
@@ -1427,8 +1435,8 @@ function ChampForm({ champ, value, onChange, loadedOptions, agentId, readOnly = 
               {listeElements.length > 0 && (
                 <div className="space-y-2 mt-2">
                   {listeElements.map((element, index) => (
-                    <div 
-                      key={index} 
+                    <div
+                      key={index}
                       className="flex items-center gap-2 p-2 border rounded-md bg-muted/50"
                     >
                       <span className="flex-1 text-sm">{element}</span>
@@ -1439,7 +1447,7 @@ function ChampForm({ champ, value, onChange, loadedOptions, agentId, readOnly = 
                         onClick={() => handleRemoveFromList(index)}
                         className="shrink-0 h-7 w-7"
                         title="Supprimer"
-                      disabled={readOnly}
+                        disabled={readOnly}
                       >
                         <X className="w-4 h-4" />
                       </Button>
@@ -1502,8 +1510,165 @@ function ChampForm({ champ, value, onChange, loadedOptions, agentId, readOnly = 
   );
 }
 
+const LISTES_DIFFUSION = [
+  "zz_GRP-Adm. groupes",
+  "zz_MBE-Artisanat",
+  "zz_MBE-Agriculture",
+  "zz_MBE-Conseillers",
+  "zz_MBE-Associations",
+  "zz_MBE-CFECGC",
+  "zz_MBE-CFTC",
+  "zz_MBE-CGT",
+  "zz_MBE-CGTFO",
+  "zz_MBE-Coopération",
+  "zz_MBE-Entr",
+  "zz_MBE-UNAF",
+  "zz_MBE-Prof.Libérales",
+  "zz_MBE-UNSA",
+  "zz_MBE-Outre-mer",
+  "zz_MBE-Mutualite",
+  "zz_MBE-Pers.Qualifiées",
+  "zz_MBE-CFDT",
+  "zz_MBE-Nature env",
+  "zz_EXT",
+  "zz__Diffusion personnel et divers",
+  "zz_CAB-Cabinet du président",
+  "zz_SG-Directions",
+  "zz_SG-DSC-CR Sténo",
+  "zz_Commission Grenelle",
+  "zz__Diffusion Perso.associées",
+  "zz_SG-DSC-Sect. éducation, culture et communication",
+  "z-regie",
+  "zz_MBE-ORG-étudiantes",
+  "zz_SG-Communication",
+  "zz_SG-DSC-Délégation prospective",
+  "zz_SG-DSC-Sect. de l'environnement",
+  "zz_SG-DSC-Délégation Outre-mer",
+  "ZZ_MBE-SEC-Environnement",
+  "zz_SG-DSC-Sect. travail et emploi",
+  "zz_Pôle Support, Réseau et Sécurité",
+  "zz_MBE-OEMJ",
+  "zz_Diffusion agents CESE",
+  "zz_SG-DAF-Direction administrative et financière",
+  "zz_SG-Direction de Services Consultatifs",
+  "zz_SG-Secrétaire général et secrétariat",
+  "zz_SG-Rel. internationales",
+  "zz_SG-DSC-Sect. Aménagement Durable des Territoires",
+  "zz_SG-DSC-Sect. affaires sociales et santé",
+  "zz_SG-DSC-Sect. agriculture peche et alimentation",
+  "zz_SG-DSC-Délégation Droits des Femmes",
+  "zz_SG-DSC-Sect. affaires européennes et internationales",
+  "zz_SG-DSC-Sect. economie et finances",
+  "zz__Diffusion membres",
+  "ZZ_MBE-SEC-Aménagement durable des territoires",
+  "ZZ_MBE-SEC-Economie et finances",
+  "G-CONTACT",
+  "ZZ_SG-DSC.ADES",
+  "ZZ_MBE-DEL-Prospective et évaluation des politiques publiques",
+  "zz_SG-DSC.Sect. de l' Environnement",
+  "ZZ_MBE-SEC-Travail et emploi",
+  "ZZ_DEL-Outre-mer",
+  "ZZ_MBE-SEC-Education, culture et communication",
+  "ZZ_MBE-SEC-Agriculture, pêche et alimentation",
+  "zz_PFA-Fonctionnaires",
+  "zz_SG-DAF-Marchés",
+  "ZZ_MBE-Bureau",
+  "zz_SG-DRH-Direction Ressources humaines",
+  "ZZ_MBE-SEC-Affaires Europeennes et Internationales",
+  "ZZ_MBE-SEC-Activités économiques",
+  "ZZ_MBE-DEL-Droit des femmes et égalité",
+  "ZZ_MBE-SEC-Affaires sociales et santé",
+  "ZZ_MBE-Présidents groupe",
+  "zz_SG-DSC-Administrateurs-sect-deleg",
+  "zz_SG-DSC-Doc et Visites",
+  "zz_Président(e)s groupe et Attaché(e)s groupe",
+  "ZZ_Direction_Cabinet",
+  "zz_sg-dsc-secretariat commission temporaire pauvreté",
+  "zz_Diffusion Bureau Amicale des Anciens",
+  "Gouvernance Convention Citoyenne",
+  "zz_stagiaires",
+  "zz_Codir",
+  "ZZ_CT",
+  "ZZ_CHSCT",
+  "zz_MBE-Agir",
+  "zz_MBE-Alternatives",
+  "zz_MBE-Familles",
+  "zz_MBE-Sante",
+  "XX_windsor",
+  "zz_MBE-COMMISSION-Affaires sociales et santé",
+  "zz_MBE-COMMISSION-Travail et emploi",
+  "zz_MBE-COMMISSION-Economie et finances",
+  "zz_MBE-COMMISSION-Affaires Europeennes et Internationales",
+  "zz_MBE-COMMISSION-Territoires, agriculture et alimentation",
+  "zz_MBE-COMMISSION-Environnement",
+  "zz_MBE-COMMISSION-Education, culture et communication",
+  "Delegation Outre-Mer",
+  "Archives Distribution",
+  "zz_SG-DSC-Presidents de commission et de delegation",
+  "zz_SG-DSC-Vice-Presidents de commission et de delegation",
+  "XX_Ruchenstain",
+  "XX_Nicoud",
+  "irf@lecese.fr",
+  "zz_SG-DAPPI",
+  "xx_arpege",
+  "Bureau",
+  "googletv",
+  "zz_mbe_commission_cannabis",
+  "zz_SG-Direction De La Participation Citoyenne (DDLPC)",
+  "Comité Gouvernance CCFV",
+  "XX_Convention_Citoyenne",
+  "xx_support",
+  "zz_SG-TaskForce",
+  "Garants de la Convention Citoyenne",
+  "Presse Convention Citoyenne sur la Fin de Vie",
+  "Contact Convention Citoyenne sur la Fin de Vie",
+  "Inscriptions Convention Citoyenne sur la Fin de Vie",
+  "xx_assistantesdappi",
+  "zz_Codir_Elargi",
+  "G-ZZ_AllowSend",
+  "CESU",
+  "Citoyennes et citoyens CCFV",
+  "Export enveloppe ENSAP",
+  "ZZ_Direction Des Systèmes D’information et Usages Numeriques",
+  "Citoyens – Commission affaires sociales & santé",
+  "xx_adminsys",
+  "ZZ_MBE_Commission temporaire Intelligence artificielle",
+  "Citoyennes et citoyens CT IA",
+  "Garants CT IA",
+  "Auguste le chat",
+  "AMI01",
+  "zz_pôle Intelligence de la Donnée",
+  "zz_Commission_Adhoc",
+  "zz_CCTE-CoGouv",
+  "Garantes - Convention citoyenne sur les temps de l'enfant",
+  "Terrasse",
+  "zz_Avistransverse",
+  "zz_DSIUN-Data",
+  "Google",
+  "Apple",
+  "xx_maintenance",
+  "OVH",
+  "DSI Gestion",
+  "zz_secretariat_presidence",
+  "zz__membres_mandature2026",
+  "zz__membres_renouvelés",
+  "zz_MBE-Action",
+  "zz_MBE-Entrepreneurs",
+  "zz_MBE-CCI",
+  "zz_MBE-DEL-Droits des enfants",
+  "zz_MBE-COMMISSION-Activités économiques",
+  "zz_SG-DSC-Comm. activités économiques",
+  "zz_SG-DSC-Délégation Droits de l'enfant",
+  "zz_SG-DSC-Comm. Territoire agriculture et alimentation",
+  "Personnalisation",
+  "zz_VP_Affaires_Europeennes_et_Internationales",
+  "zz_CCFP-CoGouv",
+  "xx_presse_cab",
+  "Garants CCFP"
+];
+
 // Composant principal du formulaire dynamique
-export function FormulaireDynamique({ 
+export function FormulaireDynamique({
   templateTache,
   initialValues,
   onFormDataChange,
@@ -1512,7 +1677,8 @@ export function FormulaireDynamique({
   readOnly = false,
   modePrestataire = false,
   modeConseiller = false,
-}: { 
+  dateFinCreation = false,
+}: {
   templateTache: TemplateTacheDTO | null;
   initialValues?: Record<string, any>;
   onFormDataChange?: (formData: Record<string, any>) => void;
@@ -1521,6 +1687,7 @@ export function FormulaireDynamique({
   readOnly?: boolean;
   modePrestataire?: boolean;
   modeConseiller?: boolean;
+  dateFinCreation?: boolean;
 }) {
   const [formData, setFormData] = useState<Record<string, any>>(() => initialValues || {});
   const [loadedOptions, setLoadedOptions] = useState<Record<string, OptionDonnees[]>>({});
@@ -1542,7 +1709,7 @@ export function FormulaireDynamique({
   // Parser le contenu une seule fois avec useMemo
   const contenuParsed = useMemo(() => {
     if (!templateTache) return {};
-    
+
     if (typeof templateTache.contenu === 'string') {
       try {
         return JSON.parse(templateTache.contenu);
@@ -1555,8 +1722,12 @@ export function FormulaireDynamique({
 
   // Parser les champs une seule fois avec useMemo
   const champs = useMemo(() => {
-    return parseContenu(contenuParsed);
-  }, [contenuParsed]);
+    return parseContenu(contenuParsed).map(champ =>
+      dateFinCreation && champ.name === "date_depart"
+        ? { ...champ, name: "date_fin", label: "Date de fin (optionnelle)" }
+        : champ
+    );
+  }, [contenuParsed, dateFinCreation]);
 
   // Initialiser formData uniquement quand initialValues change
   // Ne pas écraser les valeurs pré-remplies (alreadyExist)
@@ -1585,7 +1756,7 @@ export function FormulaireDynamique({
       isInitialMount.current = false;
       return; // Ne pas appeler onFormDataChange lors de l'initialisation
     }
-    
+
     if (onFormDataChangeRef.current) {
       onFormDataChangeRef.current(formData);
     }
@@ -1599,13 +1770,13 @@ export function FormulaireDynamique({
   useEffect(() => {
     // Créer une liste stable des noms de champs qui nécessitent des options
     const selectChamps = champs.filter(
-      champ => champ.type === 'select' && 
-      champ.options && 
-      typeof champ.options === 'object' && 
-      !Array.isArray(champ.options) &&
-      (champ.options as { accesBaseDonnees?: string }).accesBaseDonnees
+      champ => champ.type === 'select' &&
+        champ.options &&
+        typeof champ.options === 'object' &&
+        !Array.isArray(champ.options) &&
+        (champ.options as { accesBaseDonnees?: string }).accesBaseDonnees
     );
-    
+
     if (selectChamps.length === 0) {
       return;
     }
@@ -1688,10 +1859,10 @@ export function FormulaireDynamique({
             case 'agent':
               optionsToLoad[champ.name] = agentService.getAllAgents(600).then(agents => {
                 console.log('[Select agent] agents récupérés:', agents);
-                return agents.filter(agent=> agent.etatAgent === 'actif').map(agent => ({ 
-                  id: agent.id, 
-                  libelle: `${agent.nom} ${agent.prenom}`, 
-                  code: agent.code 
+                return agents.filter(agent => agent.etatAgent === 'actif').map(agent => ({
+                  id: agent.id,
+                  libelle: `${agent.nom} ${agent.prenom}`,
+                  code: agent.code
                 }));
               });
               break;
@@ -2010,25 +2181,25 @@ export function FormulaireDynamique({
     if (isInitialMount.current) {
       return;
     }
-    
+
     // Calculer la validation directement dans le useEffect pour éviter les dépendances instables
     const errors: string[] = [];
-    
+
     champs.forEach((champ) => {
       const value = formData[champ.name];
       const valueStr = typeof value === 'string' ? value.trim() : value;
-      
+
       // Vérifier les champs requis
       if (champ.required && (!value || valueStr === '' || (Array.isArray(value) && value.length === 0))) {
         errors.push(`Le champ "${champ.label}" est requis`);
         return;
       }
-      
+
       // Si le champ est vide et non requis, on passe
       if (!value || valueStr === '') {
         return;
       }
-      
+
       // Validation de la longueur pour les champs texte
       if (champ.type === 'text' || champ.type === 'input' || champ.type === 'email' || champ.type === 'texte') {
         const strValue = String(valueStr);
@@ -2055,21 +2226,21 @@ export function FormulaireDynamique({
         }
       }
     });
-    
+
     const isValid = errors.length === 0;
     const validation = { isValid, errors };
-    
+
     // Comparer avec la dernière validation pour éviter les appels inutiles
     const lastValidation = lastValidationRef.current;
-    if (lastValidation && 
-        lastValidation.isValid === validation.isValid && 
-        JSON.stringify(lastValidation.errors) === JSON.stringify(validation.errors)) {
+    if (lastValidation &&
+      lastValidation.isValid === validation.isValid &&
+      JSON.stringify(lastValidation.errors) === JSON.stringify(validation.errors)) {
       return; // La validation n'a pas changé, ne pas notifier
     }
-    
+
     // Mettre à jour la référence
     lastValidationRef.current = validation;
-    
+
     // Notifier le parent uniquement si la validation a changé
     if (onValidationChangeRef.current) {
       onValidationChangeRef.current(validation.isValid, validation.errors);
@@ -2086,7 +2257,12 @@ export function FormulaireDynamique({
         champs.map((champ) => (
           <ChampForm
             key={champ.name}
-            champ={champ}
+            champ={
+              templateTache.code === "form_agent_creation_concernee" &&
+                champ.name === "diffusion"
+                ? { ...champ, options: LISTES_DIFFUSION }
+                : champ
+            }
             value={formData[champ.name]}
             onChange={handleChange}
             loadedOptions={loadedOptions[champ.name]}

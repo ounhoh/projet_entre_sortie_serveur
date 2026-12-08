@@ -13,6 +13,7 @@ import { Button } from "../../../ui/button";
 import { FormulaireDynamique } from "../../../Formulaire/FormulaireDynamique";
 import { CheckCircle2 } from "lucide-react";
 import { processusService } from "@/service/processusService";
+import { isCurrentAgentRh } from "@/utils/currentAgent";
 
 interface GroupeTacheViewProps {
     groupes: TemplateGroupeTacheDTO[];
@@ -33,6 +34,7 @@ export function GroupeTacheView({ groupes, templateLibelle, premierStatutId, tem
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [formValidation, setFormValidation] = useState<{ isValid: boolean; errors: string[] }>({ isValid: false, errors: [] });
     const navigate = useNavigate();
+    const isRh = isCurrentAgentRh();
 
     const normalize = (value: any) =>
         String(value || "")
@@ -225,6 +227,11 @@ export function GroupeTacheView({ groupes, templateLibelle, premierStatutId, tem
                 ...tacheFormData,
                 ...(roleValue ? { role: roleValue } : {})
             };
+
+            if (isEntreeTemplate && tache.code === 'form_agent_creation_rh' && 'date_fin' in formulaireData) {
+                formulaireData.date_depart = formulaireData.date_fin;
+                delete formulaireData.date_fin;
+            }
 
             // Pour le mode prestataire, forcer le rôle à PRESTATAIRE
             if (modePrestataire) {
@@ -435,6 +442,7 @@ export function GroupeTacheView({ groupes, templateLibelle, premierStatutId, tem
                                                                         agentId={prefillAgentId}
                                                                         modePrestataire={modePrestataire}
                                                                         modeConseiller={modeConseiller}
+                                                                        dateFinCreation={tache.code === 'form_agent_creation_rh'}
                                                                     />
                                                                 </div>
                                                                 <Separator />
@@ -446,8 +454,9 @@ export function GroupeTacheView({ groupes, templateLibelle, premierStatutId, tem
                                                             <Button 
                                                                 className="w-full" 
                                                                 size="lg"
-                                                                disabled={isSubmitting}
+                                                                disabled={isSubmitting || (tache.code === "form_agent_creation_rh" && !isRh)}
                                                                 onClick={async () => {
+                                                                    if (tache.code === "form_agent_creation_rh" && !isRh) return;
                                                                     await handleValidateTache(tache);
                                                                 }}
                                                             >

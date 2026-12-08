@@ -130,7 +130,7 @@ const TableauListeAgent =  () => {
                         >
                             Agent
                         </button>
-                        <button
+                        {/* <button
                             className={`block w-full text-left px-4 py-2 hover:bg-gray-100 ${filterType === "Prestataire" ? "bg-gray-50 font-semibold" : ""}`}
                             onClick={() => {
                                 setFilterType("Prestataire");
@@ -147,7 +147,7 @@ const TableauListeAgent =  () => {
                             }}
                         >
                             Conseiller/Attaché
-                        </button>
+                        </button> */}
                     </div>
                 )}
             </div>

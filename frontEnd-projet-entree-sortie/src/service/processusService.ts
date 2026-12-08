@@ -72,6 +72,16 @@ export type DependanceDTO = {
   cibleTacheIds: string[];
 };
 
+export type ModifierAgentEntreeCommand = {
+  nom: string;
+  prenom: string;
+  email: string;
+  role: string;
+  directionId: string;
+  dateArrivee: string;
+  numeroBureau: string | null;
+};
+
 // Service pour les processus
 export const processusService = {
   // Récupérer tous les processus actifs
@@ -119,6 +129,23 @@ export const processusService = {
   // Compléter un processus
   async completeProcessus(id: string): Promise<ProcessusDTO> {
     const response = await apiClient.put<ProcessusDTO>(`/api/processus/${id}/complete`);
+    return response.data;
+  },
+
+  async modifierAgentEntree(
+    processusId: string,
+    editeurId: string,
+    command: ModifierAgentEntreeCommand
+  ): Promise<ProcessusDTO> {
+    const response = await apiClient.put<ProcessusDTO>(
+      `/api/processus/${processusId}/agent-entree`,
+      command,
+      {
+        headers: {
+          "X-Current-Agent-Id": editeurId,
+        },
+      }
+    );
     return response.data;
   },
 

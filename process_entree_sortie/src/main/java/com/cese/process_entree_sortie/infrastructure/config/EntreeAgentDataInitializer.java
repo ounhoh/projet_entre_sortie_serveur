@@ -664,6 +664,8 @@ public class EntreeAgentDataInitializer extends ProcessusDataInitializer {
                 String contenu1 = createFormulaireRHContenu();
                 t1.setContenu(contenu1);
                 templateTacheJpaRepository.save(t1);
+            } else {
+                mettreAJourLibelleImageFormulaireRH(t1);
             }
             tache1Id = t1.getId();
             tachesMap.put("form_agent_creation_rh", tache1Id);
@@ -1325,8 +1327,8 @@ public class EntreeAgentDataInitializer extends ProcessusDataInitializer {
               Map<String, Object> imageAgent = new HashMap<>();
               imageAgent.put("id", "image_agent");
               imageAgent.put("type", "image");
-              imageAgent.put("label", "Image");
-              imageAgent.put("description", "Image");
+              imageAgent.put("label", "Photo pour l'intranet et le badge");
+              imageAgent.put("description", "Photo pour l'intranet et le badge");
               imageAgent.put("required", true);
               Map<String, Object> validationImage = new HashMap<>();
               validationImage.put("minSize", 100);
@@ -1393,16 +1395,16 @@ public class EntreeAgentDataInitializer extends ProcessusDataInitializer {
             dateArrivee.put("validation", validationDateArrivee);
             champs.add(dateArrivee);
             
-            Map<String, Object> dateDepart = new HashMap<>();
-            dateDepart.put("id", "date_depart");
-            dateDepart.put("type", "date");
-            dateDepart.put("label", "Date de départ (optionnelle)");
-            dateDepart.put("description", "Date de départ (optionnelle)");
-            dateDepart.put("required", false);
-            Map<String, Object> validationDateDepart = new HashMap<>();
-            validationDateDepart.put("minDate", "now");
-            dateDepart.put("validation", validationDateDepart);
-            champs.add(dateDepart);
+            Map<String, Object> dateFin = new HashMap<>();
+            dateFin.put("id", "date_depart");
+            dateFin.put("type", "date");
+            dateFin.put("label", "Date de fin (optionnelle)");
+            dateFin.put("description", "Date de fin (optionnelle)");
+            dateFin.put("required", false);
+            Map<String, Object> validationDateFin = new HashMap<>();
+            validationDateFin.put("minDate", "now");
+            dateFin.put("validation", validationDateFin);
+            champs.add(dateFin);
             
             Map<String, Object> direction = new HashMap<>();
             direction.put("id", "direction");
@@ -1462,6 +1464,40 @@ public class EntreeAgentDataInitializer extends ProcessusDataInitializer {
         } catch (Exception e) {
             logger.error("Erreur lors de la création du contenu JSON pour le formulaire RH", e);
             return "{}";
+        }
+
+    }
+
+    private void mettreAJourLibelleImageFormulaireRH(TemplateTacheEntity tache) {
+        try {
+            com.fasterxml.jackson.databind.JsonNode contenu = objectMapper.readTree(tache.getContenu());
+            com.fasterxml.jackson.databind.JsonNode champs = contenu.get("champs");
+            if (champs == null || !champs.isArray()) {
+                return;
+            }
+
+            for (com.fasterxml.jackson.databind.JsonNode champ : champs) {
+                if (!champ.isObject() || !"image_agent".equals(champ.path("id").asText())) {
+                    continue;
+                }
+
+                com.fasterxml.jackson.databind.node.ObjectNode champImage =
+                    (com.fasterxml.jackson.databind.node.ObjectNode) champ;
+                boolean modifie = !"Photo pour l'intranet et le badge".equals(champ.path("label").asText())
+                    || !"Photo pour l'intranet et le badge".equals(champ.path("description").asText());
+                if (modifie) {
+                    champImage.put("label", "Photo pour l'intranet et le badge");
+                    champImage.put("description", "Photo pour l'intranet et le badge");
+                    tache.setContenu(objectMapper.writeValueAsString(contenu));
+                    templateTacheJpaRepository.save(tache);
+                }
+                return;
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException(
+                "Impossible de mettre à jour le libellé de la photo du formulaire RH",
+                e
+            );
         }
     }
     

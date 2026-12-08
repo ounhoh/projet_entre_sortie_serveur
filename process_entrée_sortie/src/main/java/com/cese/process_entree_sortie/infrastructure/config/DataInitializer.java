@@ -410,5 +410,35 @@ public class DataInitializer implements CommandLineRunner {
 
             logger.info("Agent 'Michel Durand' créé avec la direction DICI");
         }
+
+        // Agent 6: Melodie Dupont
+        Optional<AgentPersonnelEntity> melodieDupont = agentPersonnelJpaRepository.findByEmail("melodie.dupont@lecese.fr");
+        if (melodieDupont.isEmpty()) {
+            AgentPersonnelEntity agent6 = new AgentPersonnelEntity(
+                UUID.randomUUID(),
+                "Dupont",
+                "Melodie",
+                "melodie.dupont@lecese.fr",
+                roleAdmin,
+                EtatAgent.actif
+            );
+            agentPersonnelJpaRepository.save(agent6);
+
+            // Créer l'agent direction pour Melodie Dupont
+            AgentDirectionEntity agentDirection6 = new AgentDirectionEntity(
+                UUID.randomUUID(),
+                null, // codeAgentDirection
+                null, // codeAgent
+                "direction_af", // codeDirection
+                dafId,
+                LocalDate.now(),
+                null, // dateDepart
+                agent6.getId(),
+                null
+            );
+            agentDirectionJpaRepository.save(agentDirection6);
+
+            logger.info("Agent 'Melodie Dupont' créé avec la direction DAF");
+        }
     }
 }

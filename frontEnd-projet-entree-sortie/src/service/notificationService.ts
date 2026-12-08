@@ -1,5 +1,5 @@
 import apiClient from '@/lib/axios';
-import { agentService } from './agentService';
+import { getCurrentAgentDisplay } from '@/utils/currentAgent';
 
 // Type correspondant au NotificationDTO du backend
 export type NotificationDTO = {
@@ -62,61 +62,26 @@ export const notificationService = {
   },
 
   // Formater les notifications du backend vers le format frontend
-  async formatNotifications(notifications: NotificationDTO[]): Promise<NotificationFormatted[]> {
-    const formatted: NotificationFormatted[] = [];
-    
-    // Récupérer tous les IDs d'agents uniques pour optimiser les appels
-    const uniqueAgentIds = new Set<string>();
-    notifications.forEach(notif => {
-      notif.agentAyantRecuNotificaiton.forEach(agentId => uniqueAgentIds.add(agentId));
-    });
-    
-    // Récupérer toutes les informations des agents en parallèle
-    const agentMap = new Map<string, any>();
-    const agentPromises = Array.from(uniqueAgentIds).map(async (agentId) => {
-      try {
-        const agent = await agentService.getAgentById(agentId);
-        agentMap.set(agentId, agent);
-      } catch (error) {
-        console.error(`Erreur lors de la récupération de l'agent ${agentId}:`, error);
-        agentMap.set(agentId, null);
-      }
-    });
-    await Promise.all(agentPromises);
-    
-    // Formater les notifications
-    for (const notif of notifications) {
-      // Convertir 'rappel' en 'tache' pour compatibilité avec le frontend
-      const niveau: 'tache' | 'alerte' | 'information' = 
-        notif.niveauNotification === 'rappel' ? 'tache' : notif.niveauNotification;
-      
-      // Pour chaque notification, créer une entrée par agent destinataire
-      for (const agentId of notif.agentAyantRecuNotificaiton) {
-        const agent = agentMap.get(agentId);
-        const nomPrenom = agent 
-          ? `${agent.prenom} ${agent.nom}`
-          : `Agent ${agentId.substring(0, 8)}`;
-        const direction = agent?.direction || 'Non assigné';
-        
-        formatted.push({
-          id: `${notif.id}_${agentId}`, // ID unique par notification-agent
-          Niveau: niveau,
-          dateEnvoie: new Date(notif.dateEnvoie).toLocaleDateString('fr-FR', {
-            day: '2-digit',
-            month: '2-digit',
-            year: '2-digit'
-          }),
-          Direction: notif.directionEnvoyeur || direction,
-          agent: {
-            nomPrenom: nomPrenom,
-            direction: direction
-          },
-          Description: notif.object,
-          processusId: notif.processusId || undefined
-        });
-      }
-    }
-    
-    return formatted;
+  formatNotifications(notifications: NotificationDTO[]): NotificationFormatted[] {
+    const agent = getCurrentAgentDisplay();
+
+    return notifications.map((notification) => ({
+      id: notification.id,
+      Niveau: notification.niveauNotification === 'rappel'
+        ? 'tache'
+        : notification.niveauNotification,
+      dateEnvoie: new Date(notification.dateEnvoie).toLocaleDateString('fr-FR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: '2-digit',
+      }),
+      Direction: notification.directionEnvoyeur || agent.direction,
+      agent: {
+        nomPrenom: agent.nom,
+        direction: agent.direction,
+      },
+      Description: notification.object,
+      processusId: notification.processusId || undefined,
+    }));
   }
 };

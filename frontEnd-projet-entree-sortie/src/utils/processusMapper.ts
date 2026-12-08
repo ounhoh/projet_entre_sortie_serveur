@@ -90,6 +90,7 @@ export function mapProcessusToProcess(processus: ProcessusDTO): Process {
 
   return {
     id: processus.id,
+    agentId: processus.agent.id,
     type: type,
     agent: {
       nomPrenom: `${processus.agent.prenom} ${processus.agent.nom}`,

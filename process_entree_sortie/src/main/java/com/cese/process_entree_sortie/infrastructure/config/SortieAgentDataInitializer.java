@@ -692,8 +692,8 @@ public class SortieAgentDataInitializer extends ProcessusDataInitializer {
             Map<String, Object> imageAgent = new HashMap<>();
             imageAgent.put("id", "image_agent");
             imageAgent.put("type", "image");
-            imageAgent.put("label", "Image");
-            imageAgent.put("description", "Image");
+            imageAgent.put("label", "Photo pour l'intranet et le badge");
+            imageAgent.put("description", "Photo pour l'intranet et le badge");
             imageAgent.put("required", false);
             imageAgent.put("default", false);
             imageAgent.put("validation", Map.of(

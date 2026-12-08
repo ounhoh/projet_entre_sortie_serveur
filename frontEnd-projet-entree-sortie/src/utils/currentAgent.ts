@@ -23,6 +23,10 @@ export function getCurrentAgent(): CurrentAgentInfo {
   }
 }
 
+export function isCurrentAgentRh(): boolean {
+  return (getCurrentAgent().direction || "").trim().toLowerCase() === "drh";
+}
+
 export function getCurrentAgentDisplay() {
   const agent = getCurrentAgent();
   const nom = (agent.nom || "").trim();

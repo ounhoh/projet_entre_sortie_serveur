@@ -16,6 +16,7 @@ function determinerType(agent: AgentDTO): TypePersonnel {
     return "Agent";
 }
 
+/*
 function libelleBouton(type: TypePersonnel): string {
     switch (type) {
         case "Prestataire":
@@ -26,6 +27,7 @@ function libelleBouton(type: TypePersonnel): string {
             return "Basculer cet agent en mobilité";
     }
 }
+*/
 
 export default function PersonnelActifMobilitePage() {
     const [agents, setAgents] = useState<AgentDTO[]>([]);
@@ -128,7 +130,7 @@ export default function PersonnelActifMobilitePage() {
                         Personnel actif
                     </h2>
                     <p className="mt-1 text-sm text-slate-600 dark:text-muted-foreground">
-                        Sélectionne un agent, prestataire ou conseiller pour une future mobilité interne.
+                        Sélectionne un agent pour une future mobilité interne.
                     </p>
                 </div>
             </header>
@@ -154,8 +156,8 @@ export default function PersonnelActifMobilitePage() {
                     >
                         <option value="tous">Tous les types</option>
                         <option value="Agent">Agent</option>
-                        <option value="Prestataire">Prestataire</option>
-                        <option value="Conseiller">Conseiller</option>
+                        {/* <option value="Prestataire">Prestataire</option>
+                        <option value="Conseiller">Conseiller</option> */}
                     </select>
                 </label>
 
@@ -235,15 +237,17 @@ export default function PersonnelActifMobilitePage() {
                                         <td className="px-4 py-3">{agent.direction || "—"}</td>
                                         <td className="px-4 py-3">{agent.email || "—"}</td>
                                         <td className="px-4 py-3 text-center">
-                                            <Button
-                                                type="button"
-                                                size="icon"
-                                                className="bg-amber-500 text-white hover:bg-amber-600"
-                                                aria-label={libelleBouton(type)}
-                                                title={libelleBouton(type)}
-                                            >
-                                                <ArrowLeftRight />
-                                            </Button>
+                                            {type === "Agent" && (
+                                                <Button
+                                                    type="button"
+                                                    size="icon"
+                                                    className="bg-amber-500 text-white hover:bg-amber-600"
+                                                    aria-label="Basculer cet agent en mobilité"
+                                                    title="Basculer cet agent en mobilité"
+                                                >
+                                                    <ArrowLeftRight />
+                                                </Button>
+                                            )}
                                         </td>
                                     </tr>
                                 );

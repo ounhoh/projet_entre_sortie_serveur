@@ -175,7 +175,7 @@ export default function AgentDetailPage() {
   const isAncien = String(agent.etatAgent || '').trim().toLowerCase() === 'ancien';
   const currentAgent = getCurrentAgent();
   const isDrh = (currentAgent.direction || "").trim().toLowerCase() === "drh";
-  const isDappi = (() => {
+  /* const isDappi = (() => {
     const dir = String(currentAgent.direction || "").trim().toLowerCase();
     return dir === "dappi" || dir === "direction_appi" || dir === "d.a.p.p.i";
   })();
@@ -195,24 +195,19 @@ export default function AgentDetailPage() {
   const isDsiunLike = isDsiun; // alias lisible
   const isDafLike = isDaf; // alias lisible
   const isSgLike = isSg; // alias lisible
+  */
 
   // Déterminer le type d'agent (prestataire, conseiller, ou classique)
   const isPrestataireCible = isPrestataire({ role: agent.role, direction: agent.direction });
   const isConseillerCible = isConseiller({ role: agent.role, direction: agent.direction });
   
   // Déterminer si l'utilisateur peut lancer la sortie
-  const canLaunchSortie = !isAncien && (
-    (isPrestataireCible && (isDappi || isDsiun || isDaf)) ||
-    (isConseillerCible && (isDafLike || isDsiunLike || isSgLike)) ||
-    (!isPrestataireCible && !isConseillerCible && isDrh)
-  );
+  const canLaunchSortie = !isAncien && !isPrestataireCible && !isConseillerCible && isDrh;
   
   const handleLancerSortie = async () => {
     if (!agent) return;
     // Vérifier les droits selon le type d'agent
-    if (isPrestataireCible && !(isDappi ||isDsiun || isDaf)) return;
-    if (isConseillerCible && !(isDafLike || isDsiunLike || isSgLike)) return;
-    if (!isPrestataireCible && !isConseillerCible && !isDrh) return;
+    if (isPrestataireCible || isConseillerCible || !isDrh) return;
     
     setSortieLoading(true);
     setSortieError(null);
@@ -233,13 +228,15 @@ export default function AgentDetailPage() {
         date_depart: agent.dateSortie || "",
       };
       
-      // Déterminer le mode à utiliser en fonction du type d'agent
+      // Le lancement de sortie est temporairement réservé aux agents classiques de la DRH.
       let search = "";
+      /* Les modes de sortie prestataire et conseiller sont temporairement désactivés.
       if (isPrestataireCible) {
         search = "?mode=prestataire";
       } else if (isConseillerCible) {
         search = "?mode=conseiller";
       }
+      */
       
       navigate(`/creation_process/${templateToUse.id}${search}`, {
         state: {

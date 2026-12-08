@@ -20,11 +20,11 @@ public record InstanceNotification(UUID id, NiveauNotification niveau, LocalDate
         Objects.requireNonNull(niveau);
 
         // vérfier qu'il y a bien un envoyeur
-        if (typeEnvoyeur.equals(TacheType.tache) && getOptionalTache().isEmpty())
+        if (typeEnvoyeur.equals(TacheType.tache) && tacheId == null)
         {
             throw  new IllegalArgumentException("notification censé être tache mais aucune tache liée");
         }
-        if (typeEnvoyeur.equals(TacheType.groupeTache) && getOptionalGroupeTache().isEmpty())
+        if (typeEnvoyeur.equals(TacheType.groupeTache) && groupeTacheId == null)
         {
             throw  new IllegalArgumentException("notification censé être groupe tache mais aucun groupe tache liée");
         }

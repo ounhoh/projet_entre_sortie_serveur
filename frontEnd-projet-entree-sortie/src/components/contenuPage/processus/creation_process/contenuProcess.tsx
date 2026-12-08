@@ -1,21 +1,22 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Retour } from "../../../utils/Retour";
 import { templateProcessusService, type TemplateProcessusDTO } from "@/service/templateProcessusService";
 import { AnimatedList } from "../../../ui/animated-list";
 import { cn } from "@/lib/utils";
 import { FileText, CheckCircle2, Target } from "lucide-react";
 import { getElement } from "./Element";
+import { isCurrentAgentRh} from "@/utils/currentAgent";
 
 
 type ProcessType = "entree" | "sortie";
 
 export function ContenuProcessPage({ type = "entree" }: { type?: ProcessType }) {
     const navigate = useNavigate();
-    const location = useLocation();
     const [templatesProcessus, setTemplatesProcessus] = useState<TemplateProcessusDTO[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const isRh = isCurrentAgentRh();
 
     // Récupérer les templates de processus d'entrée et de mobilité interne
     useEffect(() => {
@@ -41,12 +42,6 @@ export function ContenuProcessPage({ type = "entree" }: { type?: ProcessType }) 
         
         fetchTemplates();
     }, [type]);
-
-    const searchParams = new URLSearchParams(location.search);
-    const modePrestataire = searchParams.get('mode') === 'prestataire';
-    const modeConseiller = searchParams.get('mode') === 'conseiller';
-
-
 
     return (
         <div className="p-8 gap-4 flex flex-col h-full min-h-0 overflow-auto">
@@ -80,7 +75,7 @@ export function ContenuProcessPage({ type = "entree" }: { type?: ProcessType }) 
                         <AnimatedList>
                         <div className="flex flex-wrap gap-4">
                             {templatesProcessus.map((template) => (
-                                getElement(template, navigate, modePrestataire, modeConseiller)
+                                getElement(template, navigate, isRh)
                             ))}
                         </div>
                         </AnimatedList> 

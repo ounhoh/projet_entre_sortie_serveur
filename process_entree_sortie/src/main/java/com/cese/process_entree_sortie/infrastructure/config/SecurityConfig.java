@@ -48,7 +48,9 @@ public class SecurityConfig {
             "http://localhost:8081",
             "http://127.0.0.1:3000",
             "http://127.0.0.1:5173",
-            "http://127.0.0.1:4200"
+            "http://127.0.0.1:4200",
+            "http://appsdir.ces.fr",
+            "https://appsdir.ces.fr"
         ));
         
         // Méthodes HTTP autorisées

@@ -1,13 +1,22 @@
 import type { Process } from "./Column"
 import { getColumns } from "./Column"
 import { BarreRecherche } from "@/components/recherche/Recherche"
-import { AjouterAgentButton, AjouterListAgentButton, AjouterPrestataireButton, AjouterConseillerButton } from "@/components/NavBar/AjouterAgent"
+import { AjouterAgentButton, AjouterListAgentButton, ConvertirEnFichierExcel } from "@/components/NavBar/AjouterAgent"
 // import { Card, CardContent } from "@/components/ui/card"
 import { DataTableProcess } from "../dataTableProcess"
 import { UserPlus, UserMinus, ArrowLeftRight, Users } from "lucide-react"
 import { useMemo, useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
+import ExcelJS from "exceljs";
+import { agentService } from "@/service/agentService";
+import { directionService, type DirectionDTO } from "@/service/directionService";
+import { processusService, type AgentDTO, type ModifierAgentEntreeCommand } from "@/service/processusService";
+import { mapProcessusToProcess } from "@/utils/processusMapper";
+import { getCurrentAgent } from "@/utils/currentAgent";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 interface TableauProcessProps {
     data: Process[];
@@ -59,10 +68,34 @@ function filterProcesses(data: Process[], search: string, selectedType: string |
 const TableauProcess = ({ data, search, onSearchChange, fixedType }: TableauProcessProps) => {
     const navigate = useNavigate();
     const [selectedType, setSelectedType] = useState<string | null>(fixedType ?? "all");
+    const [tableData, setTableData] = useState(data);
+    const [processusSelectionne, setProcessusSelectionne] = useState<Process | null>(null);
+    const [directions, setDirections] = useState<DirectionDTO[]>([]);
+    const [chargementEdition, setChargementEdition] = useState(false);
+    const [enregistrement, setEnregistrement] = useState(false);
+    const [erreurEdition, setErreurEdition] = useState<string | null>(null);
+    const [formulaire, setFormulaire] = useState<ModifierAgentEntreeCommand>({
+        nom: "",
+        prenom: "",
+        email: "",
+        role: "Agent",
+        directionId: "",
+        dateArrivee: "",
+        numeroBureau: null,
+    });
+    const currentAgent = getCurrentAgent();
+    const directionUtilisateur = String(currentAgent.direction || "").trim().toLowerCase();
+    const estAdministrateurRh =
+        String(currentAgent.role || "").toLowerCase() === "admin" &&
+        ["drh", "direction_rh", "direction des ressources humaines"].includes(directionUtilisateur);
 
     useEffect(() => {
         setSelectedType(fixedType ?? "all");
     }, [fixedType]);
+
+    useEffect(() => {
+        setTableData(data);
+    }, [data]);
 
     const dateHeaderLabel = useMemo(() => {
         if (selectedType === 'sortie') {
@@ -74,20 +107,192 @@ const TableauProcess = ({ data, search, onSearchChange, fixedType }: TableauProc
         return "Date de Mobilisation";
     }, [selectedType]);
 
-    const columns = useMemo(() => getColumns(dateHeaderLabel), [dateHeaderLabel]);
+    const ouvrirEdition = async (processus: Process) => {
+        setProcessusSelectionne(processus);
+        setChargementEdition(true);
+        setErreurEdition(null);
+
+        try {
+            const [agent, directionsDisponibles] = await Promise.all([
+                agentService.getAgentById(processus.agentId),
+                directionService.getDirections(),
+            ]);
+            const directionActuelle = trouverDirection(directionsDisponibles, agent);
+
+            setDirections(directionsDisponibles);
+            setFormulaire({
+                nom: agent.nom,
+                prenom: agent.prenom,
+                email: agent.email,
+                role: agent.role,
+                directionId: directionActuelle?.id || "",
+                dateArrivee: agent.dateArrivee || "",
+                numeroBureau: agent.numeroBureau,
+            });
+        } catch (error: any) {
+            setErreurEdition(
+                error?.response?.data?.message ||
+                error?.message ||
+                "Impossible de charger la fiche de l’agent"
+            );
+        } finally {
+            setChargementEdition(false);
+        }
+    };
+
+    const trouverDirection = (liste: DirectionDTO[], agent: AgentDTO) => {
+        const directionAgent = String(agent.direction || "").trim().toLowerCase();
+        return liste.find((direction) =>
+            direction.libelle.trim().toLowerCase() === directionAgent
+        );
+    };
+
+    const enregistrerEdition = async () => {
+        if (!processusSelectionne || !currentAgent.id) {
+            setErreurEdition("Utilisateur connecté introuvable");
+            return;
+        }
+
+        setEnregistrement(true);
+        setErreurEdition(null);
+
+        try {
+            const processusMisAJour = await processusService.modifierAgentEntree(
+                processusSelectionne.id,
+                currentAgent.id,
+                {
+                    ...formulaire,
+                    numeroBureau: formulaire.numeroBureau?.trim() || null,
+                }
+            );
+            const ligneMiseAJour = mapProcessusToProcess(processusMisAJour);
+            setTableData((precedent) =>
+                precedent.map((ligne) =>
+                    ligne.id === ligneMiseAJour.id ? ligneMiseAJour : ligne
+                )
+            );
+            setProcessusSelectionne(null);
+        } catch (error: any) {
+            setErreurEdition(
+                error?.response?.data?.message ||
+                error?.message ||
+                "Impossible d’enregistrer les modifications"
+            );
+        } finally {
+            setEnregistrement(false);
+        }
+    };
+
+    const columns = useMemo(
+        () => getColumns(
+            dateHeaderLabel,
+            estAdministrateurRh ? ouvrirEdition : undefined
+        ),
+        [dateHeaderLabel, estAdministrateurRh]
+    );
 
     // Filtrer les données selon la recherche et le type
-    const filteredData = useMemo(() => filterProcesses(data, search, selectedType), [data, search, selectedType]);
+    const filteredData = useMemo(
+        () => filterProcesses(tableData, search, selectedType),
+        [tableData, search, selectedType]
+    );
+
+    const exporterExcel = async () => {
+        try {
+            const classeur = new ExcelJS.Workbook();
+            const feuille = classeur.addWorksheet("Processus");
+
+            feuille.columns = [
+                { width: 22 },
+                { width: 32 },
+                { width: 28 },
+                { width: 28 },
+                { width: 20 },
+                { width: 22 },
+            ];
+            feuille.views = [{ state: "frozen", ySplit: 1 }];
+            feuille.autoFilter = "A1:F1";
+
+            const entete = feuille.addRow([
+                "Type",
+                "Utilisateur",
+                "Direction",
+                "Statut",
+                "Date d'échéance",
+                dateHeaderLabel,
+            ]);
+            entete.height = 30;
+            entete.eachCell((cellule) => {
+                cellule.font = { name: "Calibri", bold: true, color: { argb: "FFFFFFFF" } };
+                cellule.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF102A4A" } };
+                cellule.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
+            });
+
+            const libellesType: Record<Process["type"], string> = {
+                entree: "Entrée",
+                sortie: "Sortie",
+                mobilite_interne: "Mobilité interne",
+            };
+            const couleursType: Record<Process["type"], { fond: string; texte: string }> = {
+                entree: { fond: "FFDCFCE7", texte: "FF166534" },
+                sortie: { fond: "FFFEE2E2", texte: "FF991B1B" },
+                mobilite_interne: { fond: "FFFEF3C7", texte: "FF92400E" },
+            };
+
+            filteredData.forEach((processus, index) => {
+                const ligne = feuille.addRow([
+                    libellesType[processus.type],
+                    String(processus.agent.nomPrenom),
+                    String(processus.agent.direction),
+                    processus.statut,
+                    processus.dateEcheance,
+                    processus.dateMobilite,
+                ]);
+                ligne.height = 25;
+                ligne.eachCell({ includeEmpty: true }, (cellule) => {
+                    cellule.font = { name: "Calibri", color: { argb: "FF1E293B" } };
+                    cellule.fill = {
+                        type: "pattern",
+                        pattern: "solid",
+                        fgColor: { argb: index % 2 === 0 ? "FFFFFFFF" : "FFF1F5F9" },
+                    };
+                    cellule.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
+                    cellule.border = { bottom: { style: "thin", color: { argb: "FFE2E8F0" } } };
+                });
+                const celluleType = ligne.getCell(1);
+                const couleur = couleursType[processus.type];
+                celluleType.fill = { type: "pattern", pattern: "solid", fgColor: { argb: couleur.fond } };
+                celluleType.font = { name: "Calibri", bold: true, color: { argb: couleur.texte } };
+            });
+
+            const contenu = await classeur.xlsx.writeBuffer();
+            const fichier = new Blob([contenu], {
+                type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            });
+
+            const url = URL.createObjectURL(fichier);
+            const lien = document.createElement("a");
+            lien.href = url;
+            lien.download = "processus.xlsx";
+            document.body.appendChild(lien);
+            lien.click();
+            lien.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (erreur) {
+            console.error("Erreur lors de l'export Excel :", erreur);
+            alert("Impossible d'exporter les processus en Excel.");
+        }
+    };
 
     // Compter les processus par type
     const counts = useMemo(() => {
         return {
-            all: data.length,
-            entree: data.filter(p => p.type === 'entree').length,
-            sortie: data.filter(p => p.type === 'sortie').length,
-            mobilite_interne: data.filter(p => p.type === 'mobilite_interne').length,
+            all: tableData.length,
+            entree: tableData.filter(p => p.type === 'entree').length,
+            sortie: tableData.filter(p => p.type === 'sortie').length,
+            mobilite_interne: tableData.filter(p => p.type === 'mobilite_interne').length,
         };
-    }, [data]);
+    }, [tableData]);
 
     // Handler pour le clic sur une ligne
     const handleRowClick = (row: Process) => {
@@ -232,14 +437,26 @@ const TableauProcess = ({ data, search, onSearchChange, fixedType }: TableauProc
 
             )}
 
+
+
             <div className="grid grid-cols-1 sm:grid-cols-1 lg:grid-cols-2 mb-3 shrink-0">
                 <BarreRecherche value={search} onChange={onSearchChange} />
                 <div className="flex justify-end gap-2">
-                    <AjouterAgentButton />
+                    <Button
+                        type="button"
+                        onClick={exporterExcel}
+                        disabled={filteredData.length === 0}
+                    >
+                        Exporter en Excel
+                    </Button>
+                    {/*<AjouterAgentButton />
                     <AjouterPrestataireButton />
-                    <AjouterConseillerButton />
+                    <AjouterConseillerButton />*/}
                 </div>
             </div>
+
+
+
 
             {/* DataTable */}
             <div className="flex-1 min-h-0 flex flex-col">
@@ -250,6 +467,159 @@ const TableauProcess = ({ data, search, onSearchChange, fixedType }: TableauProc
                     onRowClick={handleRowClick}
                 />
             </div>
+
+            <Dialog
+                open={processusSelectionne !== null}
+                onOpenChange={(open) => {
+                    if (!open && !enregistrement) {
+                        setProcessusSelectionne(null);
+                        setErreurEdition(null);
+                    }
+                }}
+            >
+                <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+                    <DialogHeader>
+                        <DialogTitle>Modifier la fiche d’entrée</DialogTitle>
+                        <DialogDescription>
+                            Les informations seront enregistrées dans le dossier de l’agent
+                            et dans le processus en cours.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    {chargementEdition ? (
+                        <p className="py-8 text-center">Chargement de la fiche...</p>
+                    ) : (
+                        <form
+                            className="space-y-5"
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                enregistrerEdition();
+                            }}
+                        >
+                            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                                <div className="space-y-2">
+                                    <Label htmlFor="entree-nom">Nom</Label>
+                                    <Input
+                                        id="entree-nom"
+                                        required
+                                        value={formulaire.nom}
+                                        onChange={(event) => setFormulaire({
+                                            ...formulaire,
+                                            nom: event.target.value,
+                                        })}
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="entree-prenom">Prénom</Label>
+                                    <Input
+                                        id="entree-prenom"
+                                        required
+                                        value={formulaire.prenom}
+                                        onChange={(event) => setFormulaire({
+                                            ...formulaire,
+                                            prenom: event.target.value,
+                                        })}
+                                    />
+                                </div>
+                                <div className="space-y-2 md:col-span-2">
+                                    <Label htmlFor="entree-email">Email</Label>
+                                    <Input
+                                        id="entree-email"
+                                        type="email"
+                                        required
+                                        value={formulaire.email}
+                                        onChange={(event) => setFormulaire({
+                                            ...formulaire,
+                                            email: event.target.value,
+                                        })}
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="entree-role">Rôle</Label>
+                                    <select
+                                        id="entree-role"
+                                        required
+                                        value={formulaire.role}
+                                        onChange={(event) => setFormulaire({
+                                            ...formulaire,
+                                            role: event.target.value,
+                                        })}
+                                        className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
+                                    >
+                                        <option value="Agent">Agent</option>
+                                        <option value="Manager">Manager</option>
+                                        <option value="Admin">Administrateur</option>
+                                        {/* <option value="Prestataire">Prestataire</option>
+                                        <option value="Conseiller">Conseiller</option> */}
+                                    </select>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="entree-direction">Direction</Label>
+                                    <select
+                                        id="entree-direction"
+                                        required
+                                        value={formulaire.directionId}
+                                        onChange={(event) => setFormulaire({
+                                            ...formulaire,
+                                            directionId: event.target.value,
+                                        })}
+                                        className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
+                                    >
+                                        <option value="">Sélectionner une direction</option>
+                                        {directions.map((direction) => (
+                                            <option key={direction.id} value={direction.id}>
+                                                {direction.libelle}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="entree-date">Date d’arrivée</Label>
+                                    <Input
+                                        id="entree-date"
+                                        type="date"
+                                        required
+                                        value={formulaire.dateArrivee}
+                                        onChange={(event) => setFormulaire({
+                                            ...formulaire,
+                                            dateArrivee: event.target.value,
+                                        })}
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="entree-bureau">Numéro ou clé de bureau</Label>
+                                    <Input
+                                        id="entree-bureau"
+                                        value={formulaire.numeroBureau || ""}
+                                        onChange={(event) => setFormulaire({
+                                            ...formulaire,
+                                            numeroBureau: event.target.value,
+                                        })}
+                                    />
+                                </div>
+                            </div>
+
+                            {erreurEdition && (
+                                <p className="text-sm text-red-600">{erreurEdition}</p>
+                            )}
+
+                            <div className="flex justify-end gap-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={enregistrement}
+                                    onClick={() => setProcessusSelectionne(null)}
+                                >
+                                    Annuler
+                                </Button>
+                                <Button type="submit" disabled={enregistrement}>
+                                    {enregistrement ? "Enregistrement..." : "Enregistrer"}
+                                </Button>
+                            </div>
+                        </form>
+                    )}
+                </DialogContent>
+            </Dialog>
         </div>
     )
 }

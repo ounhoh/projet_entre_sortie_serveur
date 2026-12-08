@@ -1,5 +1,6 @@
 package com.cese.process_entree_sortie.infrastructure.web.controller;
 
+import com.cese.process_entree_sortie.application.dto.agent.entree.ModifierAgentEntreeCommand;
 import com.cese.process_entree_sortie.application.dto.processus.entree.CreateProcessusCommand;
 import com.cese.process_entree_sortie.application.dto.processus.entree.UpdateEcheanceCommand;
 import com.cese.process_entree_sortie.application.dto.processus.sortie.ProcessDetailDTO;
@@ -16,6 +17,7 @@ import com.cese.process_entree_sortie.application.port.in.processus.GetProcessus
 import com.cese.process_entree_sortie.application.port.in.processus.GetProcessusEnRetardApi;
 import com.cese.process_entree_sortie.application.port.in.processus.ListProcessusActifsApi;
 import com.cese.process_entree_sortie.application.port.in.processus.ListProcessusByStatutApi;
+import com.cese.process_entree_sortie.application.port.in.processus.ModifierAgentEntreeApi;
 import com.cese.process_entree_sortie.application.port.in.processus.StartProcessusByIdApi;
 import com.cese.process_entree_sortie.application.port.in.processus.UpdateProcessusEcheanceApi;
 import org.springframework.http.HttpStatus;
@@ -41,6 +43,7 @@ public class ProcessusController {
     private final GetProcessusDetailsApi getProcessusDetailsApi;
     private final GetProcessusEnRetardApi getProcessusEnRetardApi;
     private final GetProcessusArbreApi getProcessusArbreApi;
+    private final ModifierAgentEntreeApi modifierAgentEntreeApi;
     
     public ProcessusController(
             CreateProcessusFromTemplateApi createProcessusFromTemplateApi,
@@ -54,7 +57,8 @@ public class ProcessusController {
             ListProcessusByStatutApi listProcessusByStatutApi,
             GetProcessusDetailsApi getProcessusDetailsApi,
             GetProcessusEnRetardApi getProcessusEnRetardApi,
-            GetProcessusArbreApi getProcessusArbreApi) {
+            GetProcessusArbreApi getProcessusArbreApi,
+            ModifierAgentEntreeApi modifierAgentEntreeApi) {
         this.createProcessusFromTemplateApi = createProcessusFromTemplateApi;
         this.startProcessusByIdApi = startProcessusByIdApi;
         this.cancelProcessusApi = cancelProcessusApi;
@@ -67,6 +71,7 @@ public class ProcessusController {
         this.getProcessusDetailsApi = getProcessusDetailsApi;
         this.getProcessusEnRetardApi = getProcessusEnRetardApi;
         this.getProcessusArbreApi = getProcessusArbreApi;
+        this.modifierAgentEntreeApi = modifierAgentEntreeApi;
     }
     
     @PostMapping
@@ -90,6 +95,16 @@ public class ProcessusController {
     @PutMapping("/{id}/complete")
     public ResponseEntity<ProcessusDTO> completeProcessus(@PathVariable UUID id) {
         ProcessusDTO processus = completeProcessusApi.completeProcessus(id);
+        return ResponseEntity.ok(processus);
+    }
+
+    @PutMapping("/{id}/agent-entree")
+    public ResponseEntity<ProcessusDTO> modifierAgentEntree(
+            @PathVariable UUID id,
+            @RequestHeader("X-Current-Agent-Id") UUID editeurId,
+            @RequestBody ModifierAgentEntreeCommand command) {
+        ProcessusDTO processus =
+            modifierAgentEntreeApi.modifierAgentEntree(id, editeurId, command);
         return ResponseEntity.ok(processus);
     }
     

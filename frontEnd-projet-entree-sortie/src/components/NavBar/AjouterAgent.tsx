@@ -108,6 +108,7 @@ export const AjouterAgentButton = () => {
   );
 }
 
+/*
 export const AjouterPrestataireButton = () => {
   const agent = getCurrentAgent();
   const direction = (agent.direction || "").trim().toLowerCase();
@@ -141,6 +142,18 @@ export const AjouterConseillerButton = () => {
       <Link to="/process_entree?mode=conseiller">
         <Plus />
         Ajouter des Conseillers/Attachés
+      </Link>
+    </Button>
+  );
+}
+*/
+
+export const ConvertirEnFichierExcel = () => {
+  return (
+    <Button asChild size="sm" className="rounded-lg w-fit">
+      <Link to="/convertir_excel">
+        <Plus />
+        Exporter en Excel
       </Link>
     </Button>
   );

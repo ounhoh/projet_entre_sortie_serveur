@@ -60,29 +60,38 @@ export const Menuitems = [
         titrePage:"Éditeur de processus",
         description: "Éditer un processus",
         subItems: []
+    },
+    {
+        title:"",
+        url:"/processus-editor",
+        icon:Pencil,
+        hasSub:false,
+        titrePage:"Éditeur de processus",
+        description: "Éditer un processus",
+        subItems: []
     }
 ]
 const AppSideBar = () => {
     const user = getCurrentAgentDisplay();
-    return <Sidebar collapsible="icon" variant={"inset"}  >
-        <SidebarHeader className="w-fit h-fit">
+    return <Sidebar collapsible="icon" variant={"inset"} className="bg-sidebar text-white">
+        <SidebarHeader className="w-fit h-fit bg-sidebar text-white">
             <div>
 
             <Link to={"/dashboard"}/>
                         <img src={logo} width={180} height={180} alt="logo"/>
             </div>
         </SidebarHeader>
-        <SidebarContent>
+        <SidebarContent className="bg-sidebar text-white">
             <SidebarGroup>
                 <SidebarGroupLabel></SidebarGroupLabel>
                 <SidebarGroupContent>
                     <SidebarMenu>
                         { Menuitems.map (item => (
                             <SidebarMenuItem key={item.title}>
-                                <SidebarMenuButton asChild>
+                                <SidebarMenuButton asChild className="text-white hover:bg-white/15 hover:text-white data-[active=true]:bg-white/15 data-[active=true]:text-white">
                                     <Link to={item.url}>
-                                        <item.icon />
-                                        <span className="font-bold">{item.title}</span>
+                                        <item.icon className="text-white" />
+                                        <span className="font-bold text-white">{item.title}</span>
                                     </Link>
                                 </SidebarMenuButton>
                                 {item.title==="Agents" && (
@@ -95,8 +104,8 @@ const AppSideBar = () => {
                 </SidebarGroupContent>
             </SidebarGroup>
         </SidebarContent>
-        <SidebarFooter>
-        <SidebarSeparator/>
+        <SidebarFooter className="bg-sidebar text-white">
+        <SidebarSeparator className="bg-white/30"/>
             <NavUser user={user} />
         </SidebarFooter>
     </Sidebar>

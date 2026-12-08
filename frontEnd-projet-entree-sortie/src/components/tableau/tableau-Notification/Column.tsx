@@ -9,8 +9,8 @@ import { getBadgeAlerte, getBadgeInfo, getBadgeTache } from "@/components/utils/
 
 
 export type Agent = {
-    nomPrenom:String
-    direction:String
+  nomPrenom: string
+  direction: string
 }
 
 export type Notifications = {

@@ -2,7 +2,7 @@
 "use client"
 import  type { ColumnDef } from "@tanstack/react-table"
 import { Button } from "@/components/ui/button"
-import { Calendar1, CalendarClock, Target, UserRoundPen, Users } from "lucide-react"
+import { Calendar1, CalendarClock, Pencil, Target, UserRoundPen, Users } from "lucide-react"
 import { getIconEntree, getIconMobiliteInterne, getIconSortie } from "@/components/iconTypeProcessus/iconTypeProcessus"
 import { Badge } from "@/components/ui/badge"
 export type Agent = {
@@ -12,13 +12,17 @@ export type Agent = {
 
 export type Process = {
     id: string,
+    agentId: string,
     type: "entree" | "sortie" | "mobilite_interne",
     agent: Agent
     statut: string,
     dateEcheance:string,
     dateMobilite:string
 }
-export const getColumns = (dateHeaderLabel: string): ColumnDef<Process>[] => [
+export const getColumns = (
+  dateHeaderLabel: string,
+  onEditEntree?: (processus: Process) => void
+): ColumnDef<Process>[] => [
   {
     accessorKey: "type",
     header: () => {
@@ -97,6 +101,30 @@ export const getColumns = (dateHeaderLabel: string): ColumnDef<Process>[] => [
         {dateHeaderLabel}
       </Button>
       )
+    },
+  },
+  {
+    id: "actions",
+    header: "Actions",
+    cell: ({ row }) => {
+      if (row.original.type !== "entree" || !onEditEntree) {
+        return null;
+      }
+
+      return (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={(event) => {
+            event.stopPropagation();
+            onEditEntree(row.original);
+          }}
+        >
+          <Pencil className="size-4" />
+          Modifier
+        </Button>
+      );
     },
   },
 ]

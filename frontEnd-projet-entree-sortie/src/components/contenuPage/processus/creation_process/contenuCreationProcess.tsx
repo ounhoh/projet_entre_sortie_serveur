@@ -49,10 +49,6 @@ export function ContenuCreationProcessPage() {
         }
     }, [location.state]);
 
-    const searchParams = new URLSearchParams(location.search);
-    const modePrestataire = searchParams.get('mode') === 'prestataire';
-    const modeConseiller = searchParams.get('mode') === 'conseiller';
-
     useEffect(() => {
         if (!prefillAgentId || prefill) return;
         agentService.getAgentById(prefillAgentId)
@@ -62,6 +58,7 @@ export function ContenuCreationProcessPage() {
                     prenom_agent: agent.prenom,
                     email_agent: agent.email,
                     date_depart: agent.dateSortie || "",
+                    date_fin: agent.dateSortie || "",
                 });
             })
             .catch(() => {
@@ -124,8 +121,6 @@ export function ContenuCreationProcessPage() {
                     template={template}
                     prefillValues={prefill || undefined}
                     prefillAgentId={prefillAgentId || undefined}
-                    modePrestataire={modePrestataire}
-                    modeConseiller={modeConseiller}
                 />
             </div>
         </div>
