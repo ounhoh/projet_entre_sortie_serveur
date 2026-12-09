@@ -51,7 +51,13 @@ export function BodyPage() {
     useEffect(() => {
         async function fetchData() {
             try {
-                const processusData = await processusService.getProcessusActifs();
+                const agentConnecteId = getCurrentAgent().id;
+                if (!agentConnecteId) {
+                    throw new Error("Aucun agent sélectionné");
+                }
+
+                const processusData =
+                    await processusService.getProcessusActifs(agentConnecteId);
 
                 const directionUtilisateur = normalizeDirection(
                     getCurrentAgent().direction

@@ -176,8 +176,10 @@ public ResponseEntity<ProcessusDTO> createProcessusFromTemplate(@RequestHeader("
     }
     
     @GetMapping("/actifs")
-    public ResponseEntity<List<ProcessusDTO>> listProcessusActifs() {
-        List<ProcessusDTO> processus = listProcessusActifsApi.getListProcessusActifs();
+    public ResponseEntity<List<ProcessusDTO>> listProcessusActifs(
+            @RequestHeader("X-Current-Agent-Id") UUID agentConnecteId) {
+        List<ProcessusDTO> processus =
+                listProcessusActifsApi.getListProcessusActifs(agentConnecteId);
         return ResponseEntity.ok(processus);
     }
     

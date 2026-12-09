@@ -5,6 +5,7 @@ import type { ProcessusDTO } from "@/service/processusService";
 import type { Process } from "@/components/tableau/tableau-Dashboard/Column";
 import TableauProcess from "@/components/tableau/tableau-Dashboard/TableauProcess";
 import { mapProcessusToProcess } from "@/utils/processusMapper";
+import { getCurrentAgent } from "@/utils/currentAgent";
 
 type ProcessType = Process["type"];
 
@@ -44,8 +45,13 @@ export default function ProcessusActifsPage() {
             setError(null);
 
             try {
+                const agentConnecteId = getCurrentAgent().id;
+                if (!agentConnecteId) {
+                    throw new Error("Aucun agent sélectionné");
+                }
+
                 const response: ProcessusDTO[] =
-                    await processusService.getProcessusActifs();
+                    await processusService.getProcessusActifs(agentConnecteId);
 
                 const mapped = response
                     .map(mapProcessusToProcess)

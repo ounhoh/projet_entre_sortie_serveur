@@ -84,9 +84,16 @@ export type ModifierAgentEntreeCommand = {
 
 // Service pour les processus
 export const processusService = {
-  // Récupérer tous les processus actifs
-  async getProcessusActifs(): Promise<ProcessusDTO[]> {
-    const response = await apiClient.get<ProcessusDTO[]>('/api/processus/actifs');
+  // Récupérer les processus actifs auxquels la direction de l'agent participe
+  async getProcessusActifs(agentConnecteId: string): Promise<ProcessusDTO[]> {
+    const response = await apiClient.get<ProcessusDTO[]>(
+      '/api/processus/actifs',
+      {
+        headers: {
+          'X-Current-Agent-Id': agentConnecteId,
+        },
+      }
+    );
     return response.data;
   },
 
