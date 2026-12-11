@@ -23,6 +23,8 @@ interface TableauProcessProps {
     search: string;
     onSearchChange: (value: string) => void;
     fixedType?: Process["type"];
+    showTaches?: boolean;
+    showActions?: boolean;
 }
 
 // Fonction de filtrage avec recherche et filtre par type
@@ -65,7 +67,14 @@ function filterProcesses(data: Process[], search: string, selectedType: string |
     });
 }
 
-const TableauProcess = ({ data, search, onSearchChange, fixedType }: TableauProcessProps) => {
+const TableauProcess = ({
+    data,
+    search,
+    onSearchChange,
+    fixedType,
+    showTaches = false,
+    showActions = true,
+}: TableauProcessProps) => {
     const navigate = useNavigate();
     const [selectedType, setSelectedType] = useState<string | null>(fixedType ?? "all");
     const [tableData, setTableData] = useState(data);
@@ -186,9 +195,14 @@ const TableauProcess = ({ data, search, onSearchChange, fixedType }: TableauProc
     const columns = useMemo(
         () => getColumns(
             dateHeaderLabel,
-            estAdministrateurRh ? ouvrirEdition : undefined
+            estAdministrateurRh ? ouvrirEdition : undefined,
+            showTaches,
+            showTaches
+                ? undefined
+                : (processus) => navigate(`/processus/${processus.id}`),
+            showActions
         ),
-        [dateHeaderLabel, estAdministrateurRh]
+        [dateHeaderLabel, estAdministrateurRh, showTaches, showActions, navigate]
     );
 
     // Filtrer les données selon la recherche et le type
@@ -301,8 +315,13 @@ const TableauProcess = ({ data, search, onSearchChange, fixedType }: TableauProc
 
     return (
         <div className="flex flex-col h-full min-h-0 w-full">
-            <div className="mb-8 px-4 py-2 bg-secondary rounded-md shrink-0">
-                <span className="font-semibold text-blue">Liste des processus</span>
+            <div className="mb-4 shrink-0 border-b border-slate-200 pb-4 dark:border-border">
+                <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-foreground">
+                    Liste des processus
+                </h2>
+                <p className="mt-1 text-sm text-slate-500 dark:text-muted-foreground">
+                    Suivez les dossiers et les tâches de l’étape actuelle.
+                </p>
             </div>
             {/* Cartes de catégories - Commentées */}
             {/* <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4 shrink-0">

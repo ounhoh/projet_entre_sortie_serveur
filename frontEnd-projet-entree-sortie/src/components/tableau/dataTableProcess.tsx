@@ -91,21 +91,18 @@ export function DataTableProcess<TData, TValue>({
 
   
   return (
-    <div className="flex flex-col h-full w-full">
-      {/* Pagination au-dessus du tableau, alignée à droite */}
-      <div className="shrink-0 flex justify-end mb-2">
-        <DataTablePagination table={table}/>
-      </div>
-
-      {/* Tableau avec hauteur fixe et scroll */}
-      <div className="flex-1 min-h-0 overflow-auto rounded-sm border border-slate-200 bg-white dark:border-border dark:bg-card">
-        <Table>
-          <TableHeader className="bg-slate-100 dark:bg-slate-800">
+    <div className="flex h-full w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-border dark:bg-card">
+      <div className="min-h-0 flex-1 overflow-auto">
+        <Table className="min-w-[900px]">
+          <TableHeader className="bg-[#f8fafd] dark:bg-slate-800">
             {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
+              <TableRow key={headerGroup.id} className="hover:bg-transparent">
                 {headerGroup.headers.map((header) => {
                   return (
-                    <TableHead key={header.id}>
+                    <TableHead
+                      key={header.id}
+                      className="h-11 border-b border-slate-100 px-5 text-left text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500 dark:border-border dark:text-slate-400"
+                    >
                       {header.isPlaceholder
                         ? null
                         : flexRender(
@@ -129,10 +126,13 @@ export function DataTableProcess<TData, TValue>({
                       onRowClick(row.original)
                     }
                   }}
-                  className={onRowClick ? "cursor-pointer transition-colors hover:bg-slate-50 dark:hover:bg-slate-800" : ""}
+                  className={onRowClick ? "cursor-pointer border-b border-slate-300 transition-colors hover:bg-slate-50/80 dark:border-slate-600 dark:hover:bg-slate-800/60" : ""}
                 >
                   {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
+                    <TableCell
+                      key={cell.id}
+                      className="px-5 py-3 align-middle text-xs text-slate-600 dark:text-slate-300"
+                    >
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </TableCell>
                   ))}
@@ -140,13 +140,17 @@ export function DataTableProcess<TData, TValue>({
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={columns.length} className="h-24 text-center">
+                <TableCell colSpan={columns.length} className="h-32 text-center text-sm text-slate-500">
                   Aucun résultat...
                 </TableCell>
               </TableRow>
             )}
           </TableBody>
         </Table>
+      </div>
+
+      <div className="shrink-0 border-t border-slate-100 px-4 py-2 dark:border-border">
+        <DataTablePagination table={table}/>
       </div>
     </div>
   )

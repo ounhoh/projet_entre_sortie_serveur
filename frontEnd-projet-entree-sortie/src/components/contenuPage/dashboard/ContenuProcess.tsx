@@ -3,10 +3,10 @@ import TableauProcess from "../../tableau/tableau-Dashboard/TableauProcess";
 import { Card, CardContent, CardHeader, CardTitle } from "../../ui/card";
 import { getIconAllProcess, getIconEntree, getIconMobiliteInterne, getIconSortie } from "../../iconTypeProcessus/iconTypeProcessus";
 import type { Process } from "../../tableau/tableau-Dashboard/Column";
-import { processusService } from "@/service/processusService";
+import { processusService, type ProcessDetailDTO, type ProcessusDTO, } from "@/service/processusService";
 import { mapProcessusToProcess } from "@/utils/processusMapper";
 import { useNavigate } from "react-router-dom";
-import { templateProcessusService } from "@/service/templateProcessusService";
+import { templateProcessusService, type TemplateProcessusDTO, } from "@/service/templateProcessusService";
 import { getCurrentAgent } from "@/utils/currentAgent";
 
 function StatCard({ description, valeur, icon }: { description: string; valeur: number; icon: JSX.Element }) {
@@ -38,6 +38,62 @@ function normalizeDirection(value?: string | null): string {
         .toLowerCase()
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "");
+}
+
+export type TacheDashboard = {
+    id: string;
+    libelle: string;
+    statut: string;
+};
+
+function getTachesDashboard(
+    processus: ProcessusDTO,
+    details: ProcessDetailDTO,
+    template: TemplateProcessusDTO,
+    directionUtilisateur: string
+): TacheDashboard[] {
+    const ordreStatut = (statut: string) => {
+        if (statut === "enCours") return 1;
+        if (statut === "enAttente") return 2;
+        if (statut === "fait") return 3;
+        return 4;
+    };
+
+    const groupesCourants = details.groupeTacheList
+        .filter((groupe) => {
+            const groupeTemplate = template.groupeTacheDTOS.find(
+                (item) => item.id === groupe.templateId
+            );
+
+            if (
+                !groupeTemplate ||
+                groupeTemplate.statutProcessusId !== processus.statut.id
+            ) {
+                return false;
+            }
+
+            if (groupeTemplate.isDirectionConcernee) {
+                return normalizeDirection(processus.labelleDirectionConcernee)
+                    === directionUtilisateur;
+            }
+
+            return [
+                groupeTemplate.codeDirection,
+                groupeTemplate.libelleDirection,
+            ].some(
+                (direction) =>
+                    normalizeDirection(direction) === directionUtilisateur
+            );
+        })
+        .sort((a, b) => ordreStatut(a.statut) - ordreStatut(b.statut));
+
+    return groupesCourants.flatMap((groupe) =>
+        [...groupe.taches].reverse().map((tache) => ({
+            id: tache.id,
+            libelle: tache.libelle,
+            statut: tache.statut,
+        }))
+    );
 }
 
 export function BodyPage() {
@@ -112,7 +168,33 @@ export function BodyPage() {
                     });
                 });
 
-                setData(processusVisibles.map(mapProcessusToProcess));
+
+
+                const processusAvecTaches = await Promise.all(
+                    processusVisibles.map(async (processus) => {
+                        const template = templatesParId.get(processus.templateId);
+
+                        if (!template) {
+                            throw new Error(
+                                `Modèle introuvable pour le processus ${processus.id}`
+                            );
+                        }
+
+                        const details = await processusService.getProcessusDetails(processus.id);
+
+                        return {
+                            ...mapProcessusToProcess(processus),
+                            taches: getTachesDashboard(
+                                processus,
+                                details,
+                                template,
+                                directionUtilisateur
+                            ),
+                        };
+                    })
+                );
+
+                setData(processusAvecTaches);
             } catch (err) {
                 console.error('Erreur lors du chargement des données:', err);
                 setError('Erreur lors du chargement des données. Veuillez réessayer.');
@@ -200,7 +282,13 @@ export function BodyPage() {
 
             {!loading && !error && (
                 <div className="flex w-full min-h-0 flex-1 flex-col">
-                    <TableauProcess data={data} search={search} onSearchChange={setSearch} />
+                    <TableauProcess
+                        data={data}
+                        search={search}
+                        onSearchChange={setSearch}
+                        showTaches
+                        showActions={false}
+                    />
                 </div>
             )}
         </div>
